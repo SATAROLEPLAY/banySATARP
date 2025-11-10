@@ -1,0 +1,83 @@
+<html lang="pl">
+{id:'vdm', name:'VDM', desc:'Vehicle Deathmatch — zabicie pojazdem bez RP.', range:[6,12]},
+{id:'cl', name:'CL (Combat Log)', desc:'Combat Log — rozłączenie się podczas walki.', fixed:'24h'},
+{id:'failrp', name:'FailRP', desc:'FailRP — złe odgrywanie sytuacji RP.', fixed:'24h'},
+{id:'meta', name:'Meta Gaming', desc:'Meta Gaming — wykorzystywanie informacji spoza postaci.', type:'severity-small-large'},
+{id:'power', name:'Power Gaming', desc:'Power Gaming — wymuszanie efektów na innych graczach.', type:'severity-small-large'},
+{id:'cb', name:'CB', desc:'CB — nieodpowiednie użycie czatu / obrazy na /me itp.', fixed:'6h'},
+{id:'rk', name:'RK (Revenge Kill)', desc:'RK — zabójstwo zemsty poza zasadami RP.', fixed:'24h'},
+{id:'fck', name:'FCK', desc:'FCK — Full Character Kill bez zgody.', fixed:'24h'},
+{id:'bh', name:'BH (Bunny Hop)', desc:'BH — nadużywanie technik movement.', fixed:'12h'},
+{id:'ooc', name:'OOC Abuse', desc:'Wykorzystywanie OOC do atakowania graczy.', fixed:'6h'},
+{id:'ss', name:'SS (Stream Sniping)', desc:'Stream Sniping — śledzenie streamów i wykorzystywanie informacji.', fixed:'12h'},
+{id:'forcerp', name:'ForceRP', desc:'ForceRP — zmuszanie innych postaci do akcji.', fixed:'12h'},
+{id:'fd', name:'FD (FearRP)', desc:'FD — brak odgrywania strachu / ucieczki.', fixed:'12h'},
+{id:'nz', name:'NZ', desc:'NZ — NonRP / nieuzasadnione zachowanie.', fixed:'12h'}
+];
+
+
+const listEl = document.getElementById('list');
+const detailsEl = document.getElementById('details');
+const searchEl = document.getElementById('search');
+const calcListEl = document.getElementById('calcList');
+const totalEl = document.getElementById('total');
+const clearBtn = document.getElementById('clearBtn');
+
+
+let calc = [];
+
+
+function renderList(filter=''){
+listEl.innerHTML = '';
+const f = filter.trim().toLowerCase();
+for(const o of offenses){
+if(f && !(o.name.toLowerCase().includes(f) || o.id.includes(f) || (o.desc && o.desc.toLowerCase().includes(f)))) continue;
+const el = document.createElement('div');
+el.className = 'item';
+el.dataset.id = o.id;
+el.innerHTML = `<div class="title-row"><strong>${o.name}</strong><span class="badge">${o.fixed ? o.fixed : (o.range ? o.range[0]+'h-'+o.range[1]+'h' : (o.type==='tiered-victims' ? '6h-72h' : 'varia'))}</span></div><div class="muted">${o.desc}</div>`;
+el.addEventListener('click', ()=>selectOffense(o.id));
+el.addEventListener('dblclick', ()=>addToCalc(o.id));
+listEl.appendChild(el);
+}
+if(!listEl.children.length) listEl.innerHTML = '<div class="muted">Brak wyników</div>';
+}
+
+
+function selectOffense(id){
+const o = offenses.find(x=>x.id===id);
+if(!o) return;
+detailsEl.innerHTML = `<h2>${o.name}</h2><div class='muted'>${o.desc}</div>`;
+}
+
+
+function addToCalc(id){
+const o = offenses.find(x=>x.id===id);
+if(!o) return;
+let value = 0;
+if(o.id==='rdm'){ value=6; } // default 1 ofiara 6h
+else if(o.range){ value = o.range[0]; }
+else if(o.fixed && o.fixed!=='PERM'){ value = parseInt(o.fixed); }
+else if(o.type==='severity-small-large'){ value=12; } // default mało
+else if(o.fixed==='PERM'){ value=0; } // PERM liczymy osobno jako 0
+calc.push({name:o.name,hours:value});
+updateCalc();
+}
+
+
+function updateCalc(){
+if(!calc.length){ calcListEl.textContent='Brak wybranych przewinień'; totalEl.textContent='0h'; return;}
+calcListEl.innerHTML = calc.map(c=>`${c.name} — ${c.hours>0?c.hours+'h':'PERM'}`).join('<br>');
+const sum = calc.filter(c=>c.hours>0).reduce((a,b)=>a+b.hours,0);
+totalEl.textContent = sum+'h';
+}
+
+
+clearBtn.addEventListener('click', ()=>{ calc=[]; updateCalc(); });
+
+
+renderList();
+searchEl.addEventListener('input', ()=>renderList(searchEl.value));
+</script>
+</body>
+</html>
